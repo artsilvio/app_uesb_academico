@@ -51,3 +51,4 @@ app.*.map.json
 .firebase/
 firebase-debug.log
 .pub-cache/
+/android/build/

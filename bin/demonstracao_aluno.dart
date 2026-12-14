@@ -1,5 +1,4 @@
-
-import '../lib/models/aluno.dart';
+import 'package:app_uesb_academico/models/aluno.dart';
 
 void main() {
   print('=== DEMONSTRAÇÃO DA CLASSE ALUNO ===');
@@ -39,11 +38,7 @@ void main() {
   // 5. Testar matrícula inválida
   print('\n5. TESTE DE MATRÍCULA INVÁLIDA');
   try {
-    Aluno(
-      nome: 'João',
-      id: 0,
-      anoLetivo: DateTime.now().year,
-    );
+    Aluno(nome: 'João', id: 0, anoLetivo: DateTime.now().year);
   } on ArgumentError catch (e) {
     print('Validação funcionando: ${e.message}');
   }
@@ -51,11 +46,7 @@ void main() {
   // 6. Testar ano letivo inválido
   print('\n6. TESTE DE ANO LETIVO INVÁLIDO');
   try {
-    Aluno(
-      nome: 'Pedro',
-      id: 1235,
-      anoLetivo: 2019,
-    );
+    Aluno(nome: 'Pedro', id: 1235, anoLetivo: 2019);
   } on ArgumentError catch (e) {
     print('Validação funcionando: ${e.message}');
   }

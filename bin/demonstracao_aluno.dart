@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 import 'package:app_uesb_academico/models/aluno.dart';
 
 void main() {

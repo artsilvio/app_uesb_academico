@@ -1,34 +1,68 @@
+// lib/services/database_service.dart
+// Importa as classes necessárias para consultar e gravar dados no Cloud Firestore.
 import 'package:cloud_firestore/cloud_firestore.dart';
+// Importa a classe Aluno para converter documentos em objetos Dart e vice-versa.
 import '../models/aluno.dart';
 
 // Serviço que concentra o acesso ao banco, separando persistência da interface.
 class DatabaseService {
-  // Singleton: uma única instância do serviço durante a execução.
+  // Cria uma única instância do serviço durante a execução (padrão Singleton).
   static final DatabaseService _instancia = DatabaseService._interno();
-
-  // Instância padrão do Firestore (inicializado antes, no Firebase.initializeApp).
+  // Obtém a instância padrão do cliente Firestore já inicializado no main.dart.
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Construtor privado: impede criar instâncias fora desta classe.
+  // Construtor privado: impede que outras classes criem instâncias diretamente.
   DatabaseService._interno();
 
-  // O factory sempre devolve a mesma instância criada acima.
+  // O construtor factory sempre devolve a instância única criada acima.
   factory DatabaseService() => _instancia;
 
-  // Referência à coleção 'alunos'; cada documento é um Map<String, dynamic>.
+  // Getter que referencia a coleção 'alunos'; cada documento contém campos em formato Map.
   CollectionReference<Map<String, dynamic>> get _alunosRef =>
       _firestore.collection('alunos');
 
-  // Versão inicial: grava o aluno usando a matrícula como ID do documento.
-  // Ainda sem verificação de duplicidade nem tratamento de erros
+  // Método assíncrono que grava um aluno; Future<void> indica que não retorna um valor.
   Future<void> salvarAluno(Aluno aluno) async {
-    await _alunosRef.doc(aluno.id.toString()).set(aluno.toMap());
+    // Usa a matrícula convertida para texto como ID do documento no Firestore.
+    final documento = _alunosRef.doc(aluno.id.toString());
+
+    try {
+      // Inicia uma transação para consultar e gravar de forma coordenada.
+      await _firestore.runTransaction((transacao) async {
+        // Consulta se já existe um documento com a matrícula informada.
+        final existente = await transacao.get(documento);
+
+        // Se existir, interrompe o cadastro para evitar sobrescrever outro aluno.
+        if (existente.exists) {
+          // Lança um erro específico que será apresentado à interface.
+          throw StateError('Já existe um aluno com essa matrícula.');
+        }
+
+        // Se não existir, grava os dados do aluno convertidos para Map.
+        transacao.set(documento, aluno.toMap());
+      });
+      // Captura erros ocorridos durante a transação.
+    } catch (e) {
+      // Reenvia o erro de matrícula duplicada sem alterar seu tipo.
+      if (e is StateError) rethrow;
+      // Converte outras falhas em uma mensagem de erro mais descritiva.
+      throw Exception('Falha ao gravar no Firestore: $e');
+    }
   }
 
   // Consulta a coleção e devolve uma lista de objetos Aluno.
-  // get() busca os documentos existentes agora; não mantém escuta em tempo real.
   Future<List<Aluno>> listarAlunos() async {
-    final consulta = await _alunosRef.get();
-    return consulta.docs.map((doc) => Aluno.fromMap(doc.data())).toList();
+    try {
+      // get() busca os documentos existentes neste momento; não mantém escuta em tempo real.
+      final consulta = await _alunosRef.get();
+      // map percorre cada documento retornado pela consulta.
+      return consulta.docs.map((doc) {
+        // doc.data() fornece os campos do documento e fromMap cria o objeto Aluno.
+        return Aluno.fromMap(doc.data());
+        // toList transforma o resultado de map em uma List<Aluno>.
+      }).toList();
+    } catch (e) {
+      throw Exception('Falha ao consultar o Firestore: $e');
+    }
   }
 }
